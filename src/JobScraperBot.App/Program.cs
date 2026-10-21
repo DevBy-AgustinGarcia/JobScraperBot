@@ -18,27 +18,7 @@ services.AddLogging(b => b.AddSimpleConsole(o =>
     o.TimestampFormat = "HH:mm:ss ";
 }));
 
-// --- Scrapers registrados (plugins) ---
-// Para agregar un sitio nuevo: crear la clase IJobScraper en JobScraperBot.Scrapers
-// y agregar una línea acá. Nada más del sistema necesita cambiar.
-services.AddHttpClient<RemotiveScraper>();
-services.AddSingleton<IJobScraper, RemotiveScraper>();
-
-services.AddHttpClient<UtnBusquedasLaboralesScraper>();
-services.AddSingleton<IJobScraper, UtnBusquedasLaboralesScraper>();
-
-services.AddHttpClient<UtnPasantiasScraper>();
-services.AddSingleton<IJobScraper, UtnPasantiasScraper>();
-
-services.AddHttpClient<IJobScraper, RemoteOkScraper>();
-services.AddSingleton<IJobScraper, RemoteOkScraper>();
-
-services.AddHttpClient<IJobScraper, WeRemotoScraper>();
-services.AddSingleton<IJobScraper, WeRemotoScraper>();
-
-services.AddHttpClient<IJobScraper, GetOnBoardScraper>();
-services.AddSingleton<IJobScraper, GetOnBoardScraper>();
-
+services.AddJobScrapers();
 
 // --- Filtros del pipeline ---
 services.AddSingleton<IJobFilter, CompanyExcludeFilter>();
