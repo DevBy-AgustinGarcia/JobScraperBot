@@ -35,8 +35,16 @@ public class JsonOfferRepository : IOfferRepository
         }
 
         var json = File.ReadAllText(_filePath);
-        var list = JsonSerializer.Deserialize<List<SeenOfferRecord>>(json) ?? new();
-        _records = list.ToDictionary(Key);
+        try
+        {
+            var list = JsonSerializer.Deserialize<List<SeenOfferRecord>>(json) ?? new();
+            _records = list.ToDictionary(Key);
+        }
+        catch (JsonException ex)
+        {
+            // No arrancar vacío: se re-notificaría todo y el próximo Save pisaría el estado.
+            throw new InvalidDataException($"{_filePath} está corrupto y no se puede leer", ex);
+        }
     }
 
     private static string Key(SeenOfferRecord r) => $"{r.SourceSite}::{r.ExternalId}";
@@ -97,6 +105,19 @@ public class JsonOfferRepository : IOfferRepository
         if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
 
         var json = JsonSerializer.Serialize(_records.Values.OrderBy(r => r.SourceSite).ThenBy(r => r.ExternalId).ToList(), JsonOptions);
-        await File.WriteAllTextAsync(_filePath, json, ct);
+
+        // Escribir a un temporal en la misma carpeta y reemplazar al final: si el proceso
+        // se corta a mitad de escritura, seen-offers.json queda con el contenido anterior.
+        var tempPath = _filePath + ".tmp";
+        try
+        {
+            await File.WriteAllTextAsync(tempPath, json, ct);
+            File.Move(tempPath, _filePath, overwrite: true);
+        }
+        catch
+        {
+            if (File.Exists(tempPath)) File.Delete(tempPath);
+            throw;
+        }
     }
 }
